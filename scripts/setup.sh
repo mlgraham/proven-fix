@@ -37,5 +37,5 @@ if [ "$missing" -eq 0 ]; then
   echo "Connect it:"
   echo "  Codex:       codex mcp add proven-fix --env PATH=\"\$PATH\" -- uv run --directory \"$here/server\" proven-fix"
   echo "  Claude Code: claude mcp add proven-fix -- uv run --directory \"$here/server\" proven-fix"
-  echo "  ChatGPT:     uv run --directory \"$here/server\" proven-fix --http   (then tunnel it; see README)"
+  echo "  ChatGPT:     Use OpenAI's Secure MCP Tunnel with the stdio command above plus --demo-only (see README)."
 fi

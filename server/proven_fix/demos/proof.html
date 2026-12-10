@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proven Fix</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #1e242b;
+    --muted: #545d68;
+    --line: #d9dfe5;
+    --surface: #f6f8fa;
+    --red: #a32935;
+    --red-bg: #fff0f0;
+    --green: #176344;
+    --green-bg: #e9f7ef;
+    font: 14px/1.5 system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #f1f4f7;
+      --muted: #b6c0cb;
+      --line: #434c58;
+      --surface: #222830;
+      --red: #ffc2c7;
+      --red-bg: #411e25;
+      --green: #a1edc3;
+      --green-bg: #17372b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); }
+  main { padding: clamp(14px, 4vw, 24px); }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 22px; line-height: 1.25; }
+  h2 { color: var(--muted); font-size: 12px; font-weight: 650; }
+  p { overflow-wrap: anywhere; }
+  #property { margin-top: 6px; color: var(--muted); }
+  #review { margin-top: 14px; padding-left: 12px; border-left: 3px solid var(--line); }
+  #review p { white-space: pre-wrap; }
+  .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0 12px; }
+  .panel { min-width: 0; border-radius: 10px; padding: 12px; background: var(--surface); }
+  .panel.failed { background: var(--red-bg); }
+  .panel.passed { background: var(--green-bg); }
+  .failed .verdict, .removed { color: var(--red); }
+  .passed .verdict, .added { color: var(--green); }
+  .verdict { display: block; font-size: 16px; margin: 4px 0; }
+  .time, .bounds, #waiting { color: var(--muted); font-size: 12px; }
+  .time { margin-top: 6px; }
+  .bounds { margin-bottom: 14px; }
+  details { padding: 10px 0; border-top: 1px solid var(--line); }
+  summary { width: fit-content; cursor: pointer; font-weight: 650; }
+  summary:focus-visible { outline-offset: 4px; }
+  pre { margin: 8px 0 0; padding: 10px; overflow: auto; border-radius: 8px; background: var(--surface); font-size: 12px; }
+  @media (max-width: 360px) { .comparison { grid-template-columns: 1fr; } }
+</style>
+<main aria-live="polite">
+  <p id="waiting" role="status">Waiting for Kani results…</p>
+  <section id="report" hidden aria-labelledby="title">
+    <h1 id="title"></h1>
+    <p class="bounds" id="weakness"></p>
+    <p id="property"></p>
+    <section id="review" hidden>
+      <h2>Review comment</h2>
+      <p id="review-note"></p>
+    </section>
+    <div class="comparison">
+      <section class="panel" id="before">
+        <h2>Before patch</h2>
+        <strong class="verdict" id="before-status"></strong>
+        <p id="before-detail"></p>
+        <p class="time" id="before-time"></p>
+      </section>
+      <section class="panel" id="after">
+        <h2>After patch</h2>
+        <strong class="verdict" id="after-status"></strong>
+        <p id="after-detail"></p>
+        <p class="time" id="after-time"></p>
+      </section>
+    </div>
+    <p class="bounds" id="bounds"></p>
+    <details><summary>Candidate patch</summary><pre><code id="patch"></code></pre></details>
+    <details><summary>Shared Kani harness</summary><pre><code id="harness"></code></pre></details>
+  </section>
+</main>
+<script>
+  const el = (id) => document.getElementById(id);
+  const write = (id, value) => { el(id).textContent = value || ""; };
+
+  function showStage(stage, verdict, detail, tone, run) {
+    el(stage).className = `panel ${tone}`;
+    write(`${stage}-status`, verdict);
+    write(`${stage}-detail`, detail);
+    const seconds = run?.harnesses?.[0]?.seconds;
+    write(`${stage}-time`, Number.isFinite(seconds) ? `${seconds.toFixed(3)} s Kani time` : "");
+  }
+
+  function render(result) {
+    const proof = result?.structuredContent ?? result;
+    if (!proof?.title || !proof.before) {
+      if (result?.isError) write("waiting", "Kani results could not be loaded.");
+      return;
+    }
+
+    write("title", proof.title);
+    write("weakness", proof.weakness);
+    write("property", proof.property);
+    el("review").hidden = !proof.review_note;
+    write("review-note", proof.review_note);
+
+    const input = proof.counterexample;
+    const failedCheck = proof.before.harnesses?.[0]?.failed_checks?.[0]?.description;
+    if (input) {
+      const explanation = [input.display || `${input.input} = ${input.value}`, failedCheck].filter(Boolean).join(" · ");
+      showStage("before", "Reproduced", explanation, "failed", proof.before);
+    } else if (proof.before.status === "reproduced") {
+      showStage("before", "No concrete input", "Kani reported a failure without a usable input.", "", proof.before);
+    } else {
+      const error = proof.before.status === "error";
+      showStage("before", error ? "Check failed to run" : "Not reproduced", proof.before.error, "", proof.before);
+    }
+
+    if (proof.after?.status === "verified") {
+      showStage("after", "Verified", "The same harness passed.", "passed", proof.after);
+    } else if (proof.after?.status === "still_failing") {
+      const check = proof.after.harnesses?.[0]?.failed_checks?.[0]?.description;
+      showStage("after", "Still failing", check, "failed", proof.after);
+    } else {
+      showStage("after", proof.after ? "Check failed to run" : "Not run", proof.after?.error, "", proof.after);
+    }
+
+    write("bounds", `Harness bounds: ${proof.bounds}`);
+    write("harness", proof.harness);
+    el("patch").replaceChildren(...String(proof.patch).split("\n").map((line) => {
+      const span = document.createElement("span");
+      if (line.startsWith("+") && !line.startsWith("+++")) span.className = "added";
+      if (line.startsWith("-") && !line.startsWith("---")) span.className = "removed";
+      span.textContent = `${line}\n`;
+      return span;
+    }));
+    el("waiting").hidden = true;
+    el("report").hidden = false;
+  }
+
+  if (window.parent !== window) {
+    const send = (message) => window.parent.postMessage({jsonrpc: "2.0", ...message}, "*");
+    const initializeId = "proven-fix-init";
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent || event.data?.jsonrpc !== "2.0") return;
+      const message = event.data;
+      if (message.id === initializeId && message.result) {
+        send({method: "ui/notifications/initialized"});
+        new ResizeObserver(([entry]) => {
+          send({method: "ui/notifications/size-changed", params: {height: Math.ceil(entry.contentRect.height)}});
+        }).observe(document.body);
+      } else if (message.method === "ui/notifications/tool-result") {
+        render(message.params);
+      } else if (message.method === "ping" || message.method === "ui/resource-teardown") {
+        if (message.id != null) send({id: message.id, result: {}});
+      }
+    });
+    send({id: initializeId, method: "ui/initialize", params: {
+      appInfo: {name: "Proven Fix", version: "1.0.0"},
+      appCapabilities: {},
+      protocolVersion: "2026-01-26"
+    }});
+  }
+  render(window.openai?.toolOutput);
+  window.addEventListener("openai:set_globals", (event) => render(event.detail?.globals?.toolOutput));
+</script>
+</html>
