@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from proven_fix.kani import kani_available, parse_kani_output, parse_playback_values, run_kani_on_source
+from proven_fix.kani import kani_available, source_problem, parse_kani_output, parse_playback_values, run_kani_on_source
 from proven_fix.server import reproduce_finding, verify_patch
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "read_record" / "src" / "lib.rs"
@@ -64,3 +64,26 @@ def test_red_then_green_on_example() -> None:
 def test_build_error_is_reported() -> None:
     run = run_kani_on_source("this is not rust")
     assert not run.ok and run.error
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'const K: &[u8] = include_bytes!("/etc/hosts");',
+        'const S: &str = include_str! ("x");',
+        'const H: &str = env!("HOME");',
+        "#[path = \"/tmp/x.rs\"] mod x;",
+        "mod secrets;",
+        "pub(crate) mod other;",
+        "fn f() { let _ = std::fs::read(\"/etc/hosts\"); }",
+        "fn f() { std::process::Command::new(\"sh\"); }",
+    ],
+)
+def test_unsafe_sources_are_refused(source: str) -> None:
+    assert source_problem(source)
+    assert not run_kani_on_source(source).ok
+
+
+def test_example_source_is_accepted() -> None:
+    assert source_problem(EXAMPLE.read_text()) is None
+    assert source_problem("mod proofs { use super::*; }") is None

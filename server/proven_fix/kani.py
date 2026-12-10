@@ -168,8 +168,32 @@ def run_kani(crate_dir: Path, harness: str | None = None, timeout: int = DEFAULT
     return KaniRun(ok=True, harnesses=harnesses, log_tail=output[-1500:])
 
 
+# Source that could read the host machine at compile time, or pull in other files, is refused:
+# a counterexample would otherwise leak file contents or environment values to the caller.
+FORBIDDEN_SOURCE = re.compile(
+    r"\b(include_str|include_bytes|include|env|option_env|asm|global_asm)\s*!"
+    r"|#\s*!?\s*\[\s*path\b"
+    r"|^\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*;"
+    r"|\bextern\s+crate\b"
+    r"|\bstd::(fs|env|process|net)\b",
+    re.MULTILINE,
+)
+
+
+def source_problem(source: str) -> str | None:
+    """Return why `source` is refused, or None when it is acceptable."""
+    if match := FORBIDDEN_SOURCE.search(source):
+        return (
+            f"refused: source uses `{match.group(0).strip()}`. Inline sources must be self-contained "
+            "and must not read files, the environment or the network."
+        )
+    return None
+
+
 def run_kani_on_source(source: str, harness: str | None = None, timeout: int = DEFAULT_TIMEOUT_SECONDS) -> KaniRun:
     """Write `source` as src/lib.rs of a throwaway crate and run Kani on it."""
+    if problem := source_problem(source):
+        return KaniRun(ok=False, harnesses=[], error=problem)
     base = os.environ.get("PROVEN_FIX_WORKDIR") or None
     with tempfile.TemporaryDirectory(prefix="proven-fix-", dir=base) as workdir:
         crate_dir = Path(workdir)
