@@ -18,3 +18,6 @@ site/dist/
 kani-*.log
 /workdirs/
 .DS_Store
+
+# Private notes (handoff, account-specific state)
+*.local.md
