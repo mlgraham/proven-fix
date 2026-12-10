@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proven Fix</title>
+<meta name="description" content="Reproduce a security bug as a concrete failing input, then prove the patch removes it. Free, local, works in ChatGPT, Codex and Claude Code.">
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --red:#b42318; --redbg:#fef3f2; --green:#067647; --greenbg:#ecfdf3; --accent:#1d4ed8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--ink); background:#fff; }
+  main { max-width:860px; margin:0 auto; padding:56px 24px 72px; }
+  .brand { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size:44px; line-height:1.1; margin:10px 0 14px; letter-spacing:-.02em; }
+  .lede { font-size:19px; color:var(--muted); max-width:680px; margin:0 0 36px; }
+  h2 { font-size:22px; margin:48px 0 12px; }
+  .panels { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .panel { border-radius:12px; padding:18px 18px 14px; border:1px solid var(--line); }
+  .panel.red { background:var(--redbg); border-color:#fecdca; }
+  .panel.green { background:var(--greenbg); border-color:#abefc6; }
+  .tag { font-weight:700; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+  .red .tag { color:var(--red); } .green .tag { color:var(--green); }
+  pre, code { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:13.5px; }
+  pre { margin:10px 0 0; white-space:pre-wrap; word-break:break-word; }
+  .block { background:#0f172a; color:#e2e8f0; border-radius:12px; padding:16px 18px; overflow-x:auto; }
+  ol { padding-left:22px; } li { margin:6px 0; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  .note { border-left:3px solid var(--accent); padding:4px 0 4px 14px; color:var(--muted); }
+  footer { margin-top:56px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:18px; }
+  a { color:var(--accent); }
+  @media (max-width:680px) { h1 { font-size:34px; } .panels { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Proven Fix</div>
+  <h1>Security fixes you can trust, not just another diff.</h1>
+  <p class="lede">Proven Fix reproduces a bug as a concrete failing input, then proves the patched code can't fail that way. It runs on your own machine and works from ChatGPT, Codex, Claude Code or any MCP client. Free.</p>
+
+  <div class="panels">
+    <div class="panel red">
+      <div class="tag">Reproduced</div>
+      <pre>if off + len &lt;= buf.len() { … }
+
+Failed check: attempt to add with overflow
+  src/lib.rs:3
+Counterexample:
+  off = 18446744073709551615
+  len = 7</pre>
+    </div>
+    <div class="panel green">
+      <div class="tag">Verified</div>
+      <pre>off.checked_add(len)
+   .filter(|&amp;end| end &lt;= buf.len())
+
+Same harness, every input in bounds:
+  VERIFICATION: SUCCESSFUL
+  0.48 s</pre>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <ol>
+    <li><b>Reproduce.</b> The agent writes a Kani harness stating the property the finding violates. <code>reproduce_finding</code> runs it on the unpatched code and returns the exact input that breaks it.</li>
+    <li><b>Patch.</b> The agent proposes a fix.</li>
+    <li><b>Prove.</b> <code>verify_patch</code> runs the same harness on the fix. A fix only counts when the verifier says so.</li>
+    <li><b>Ship.</b> The harness goes into the pull request, so CI can re-check it on every change.</li>
+  </ol>
+
+  <h2>Tools</h2>
+  <table>
+    <tr><th>Tool</th><th>Returns</th></tr>
+    <tr><td><code>reproduce_finding</code></td><td><code>reproduced</code> with the violated check and concrete inputs, or <code>not_reproduced</code></td></tr>
+    <tr><td><code>verify_patch</code></td><td><code>verified</code>, or <code>still_failing</code> with a new counterexample</td></tr>
+    <tr><td><code>check_crate</code></td><td>Every harness's verdict for a Rust crate on your machine</td></tr>
+  </table>
+
+  <h2>Get started</h2>
+  <p>You need Rust with rustup, <a href="https://model-checking.github.io/kani/">Kani</a> and <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+  <div class="block"><pre>cargo install --locked kani-verifier &amp;&amp; cargo kani setup
+./scripts/setup.sh          # checks everything and runs a red/green self-test
+
+# then connect your agent, e.g.
+codex mcp add proven-fix -- uv run --directory server proven-fix</pre></div>
+  <p>Prefer to have your agent do it? The repository includes a setup prompt you can paste into Codex or Claude Code.</p>
+
+  <h2>Honest limits</h2>
+  <p class="note">Proofs are bounded: they hold for the input sizes and loop limits the harness sets, and the tools say so. Rust only for now, through the Kani model checker. Inline code that reads files or the environment at compile time is refused.</p>
+
+  <footer>Built at the OpenAI "Built for ChatGPT" hackathon, San Francisco, December 2026. © Michael Graham</footer>
+</main>
+</body>
+</html>
