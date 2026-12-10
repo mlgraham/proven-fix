@@ -1,0 +1,20 @@
+# Secrets and local config: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.cloudflare.env
+
+# Build output
+target/
+__pycache__/
+*.pyc
+.venv/
+.uv-cache/
+site/dist/
+
+# Verifier scratch
+kani-*.log
+/workdirs/
+.DS_Store
