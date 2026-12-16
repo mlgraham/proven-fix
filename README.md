@@ -23,8 +23,11 @@ Or paste [SETUP_PROMPT.md](SETUP_PROMPT.md) into your coding agent and let it do
 | Tool | What it does |
 |---|---|
 | `reproduce_finding(source, harness, finding)` | Runs the harness on the unpatched code. `reproduced` comes back with the violated check and the concrete input values. |
-| `verify_patch(source, harness)` | Runs the same harness on the patched code. `verified`, or `still_failing` with a new counterexample. |
+| `verify_patch(source, harness)` | Runs the harness on the patched code. `verified`, or `still_failing` with a new counterexample. |
 | `check_crate(crate_path, harness)` | Runs Kani on a crate already on your machine. |
+
+Any tool can also return `inconclusive` with a reason: Kani hit a limit, or the harness passed without
+reaching a single check.
 
 The inline tools model-check source in a temporary crate. `check_crate` builds in the supplied
 crate directory. Use trusted crates because Cargo can run build scripts and procedural macros as
@@ -70,7 +73,15 @@ fixed version in about half a second.
 Kani proofs are **bounded**: they hold for the input sizes and loop unwinding the harness sets. A
 `verified` result means "no counterexample exists within these bounds", and the tools say so.
 
+- **The harness is the claim.** A weak assertion gives a weak proof. `inconclusive` catches harnesses
+  that check nothing at all, not ones that check too little. Read the harness before you trust a result.
+- **The tool does not compare harnesses.** `verify_patch` can't tell whether the harness changed since
+  `reproduce_finding`. Compare them yourself. `run_demo` does use one harness for both.
+- **Rust only,** and only what Kani supports.
+
 ## Security and contributing
+
+See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 No API keys are needed for the core loop. Never commit secrets: `.env` is gitignored and a
 pre-commit hook (`scripts/check-secrets.sh`, using gitleaks when installed) blocks likely keys.
@@ -79,3 +90,7 @@ Run only code you trust. The private tunnel controls access to the server. The i
 and temporary directory do not provide OS isolation for the compiler. Before accepting untrusted
 inputs, run the verifier in an isolated worker with no credentials, no access to private files and
 no network access.
+
+## License
+
+[MIT](LICENSE)

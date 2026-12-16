@@ -5,7 +5,7 @@ description: Turn a Rust security finding or pasted code review comment into a c
 
 # Proven Fix
 
-For the private ChatGPT demo, call `run_demo` with `heartbeat`, `read_record` or `frame_length`. Pass any
+For the bundled demo, call `run_demo` with `heartbeat`, `read_record` or `frame_length`. Pass any
 user-supplied comment about that case as `review_note`. This runs the bundled source, candidate
 patch and harness. The note supplies context for the user.
 
@@ -19,7 +19,8 @@ For a review finding about other trusted code, use the local tools:
    skipped run, a build error or a missing counterexample as such.
 3. Apply the candidate patch and call `verify_patch` using the unchanged harness. On a new
    counterexample, revise the patch and retry at most twice. Report `verified` only when the tool
-   returns that status. State the input bounds and any unwinding limits.
+   returns that status. Treat `inconclusive` as no result and act on its reason. State the input
+   bounds and any unwinding limits.
 4. Keep the checked harness with the proposed patch. For a requested PR, follow the [local draft
    PR procedure](../../../examples/functional/README.md#prepare-a-draft-pull-request) after
    capturing the successful verification result.

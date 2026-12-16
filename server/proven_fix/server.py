@@ -82,18 +82,27 @@ def _summarize(run: KaniRun, harness: str | None, expect_failure: bool) -> dict[
     selected = [h for h in run.harnesses if harness is None or h.harness.split("::")[-1] == harness]
     if not selected:
         return {"status": "error", "error": f"harness {harness!r} not found", "harnesses": [h.harness for h in run.harnesses]}
-    failing = [h for h in selected if not h.verified]
-    if expect_failure:
-        status = "reproduced" if failing else "not_reproduced"
+    reason = None
+    if any(not h.verified and h.violated for h in selected):
+        status = "reproduced" if expect_failure else "still_failing"
+    elif any(not h.verified for h in selected):
+        status = "inconclusive"
+        reason = "Kani hit a limit (such as too low a loop unwind) without finding a violation. Raise the unwind or simplify the harness."
+    elif any(h.vacuous for h in selected):
+        status = "inconclusive"
+        reason = "The harness passed with no reachable checks, so it proves nothing. Check its assumptions and assertions."
     else:
-        status = "still_failing" if failing else "verified"
+        status = "not_reproduced" if expect_failure else "verified"
     return {
         "status": status,
+        "reason": reason,
         "harnesses": [
             {
                 "harness": h.harness,
                 "verified": h.verified,
                 "seconds": h.seconds,
+                "checks_total": h.checks_total,
+                "checks_unreachable": h.checks_unreachable,
                 "failed_checks": [vars(check) for check in h.failed_checks],
                 "counterexample_values": h.counterexample,
             }
@@ -109,8 +118,9 @@ def reproduce_finding(source: str, harness: str, finding: str = "") -> dict[str,
 
     `source` is the complete src/lib.rs of a single-file Rust crate, including the Kani harness
     named `harness`. Returns status "reproduced" with the violated check and concrete input values
-    when Kani finds a failure, or "not_reproduced" when the harness passes. `finding` is a free-text
-    description of the reported issue, echoed back for the record.
+    when Kani finds a violation, "not_reproduced" when the harness passes, or "inconclusive" with a
+    reason when Kani hit a limit or the harness checked nothing. `finding` is a free-text description
+    of the reported issue, echoed back for the record.
     """
     result = _summarize(run_kani_on_source(source, harness), harness, expect_failure=True)
     result["finding"] = finding
@@ -122,7 +132,9 @@ def verify_patch(source: str, harness: str) -> dict[str, Any]:
     """Prove a patch removes the failure.
 
     `source` is the patched src/lib.rs with the SAME harness used in reproduce_finding. Returns
-    status "verified" when Kani proves every check, or "still_failing" with a new counterexample.
+    status "verified" when Kani proves every check, "still_failing" with a new counterexample, or
+    "inconclusive" with a reason. This tool cannot tell whether the harness was changed, so compare it
+    with the one used in reproduce_finding.
     """
     return _summarize(run_kani_on_source(source, harness), harness, expect_failure=False)
 

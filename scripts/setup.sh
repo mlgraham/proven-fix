@@ -31,7 +31,7 @@ git -C "$here" config core.hooksPath .githooks && ok "secret-scan pre-commit hoo
 
 if [ "$missing" -eq 0 ]; then
   echo
-  echo "Running the self-test (a real Kani red/green run, about 20 seconds)..."
+  echo "Running the self-test (a real Kani red/green run, about a minute)..."
   (cd "$here/server" && uv sync -q --extra dev && uv run pytest -q) && echo "Self-test passed."
   echo
   echo "Connect it:"

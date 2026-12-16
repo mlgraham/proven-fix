@@ -7,7 +7,7 @@ exists (private, gitignored: current status and machine-specific setup).
 
 A local MCP server that reproduces a bug as a concrete failing input and proves a patch removes it,
 using the Kani model checker for Rust. Product loop: **finding → reproduce (red) → patch → verify
-(green) → PR with the harness included.** Free and local-first; this repository will be open-sourced.
+(green) → PR with the harness included.** Free, local-first and open source.
 
 ## Layout
 
@@ -26,7 +26,7 @@ using the Kani model checker for Rust. Product loop: **finding → reproduce (re
 
 ```bash
 export PATH="$PATH:$HOME/.cargo/bin"          # cargo-kani lives here; append, don't prepend
-cd server && uv sync --extra dev && uv run pytest -q   # expect all tests to pass (~20 s, real Kani)
+cd server && uv sync --extra dev && uv run pytest -q   # expect all tests to pass (about a minute, real Kani)
 uv run proven-fix                              # stdio MCP server
 uv run proven-fix --http --port 8787           # streamable HTTP at /mcp (local only)
 ```
@@ -53,13 +53,3 @@ Tools must return a typed value (`dict[str, Any]`) with `structured_output=True`
 6. Commit messages: `[Proven Fix]: summary` plus bullets. No AI attribution lines. Do not push or
    publish without the maintainer's explicit go-ahead.
 7. Test-first for new behavior; keep `uv run pytest -q` green.
-
-## Next work (in order)
-
-1. Confirm a ChatGPT tool call through the tunnel (`check_crate` on `examples/read_record`).
-2. Codex Security handoff: can a Codex Security finding be passed to `reproduce_finding` in one
-   conversation? If not, accept pasted findings and GitHub code-scanning alerts.
-3. Generality: 2–3 more seeded bugs (parser off-by-one, unchecked index) where the agent writes the
-   harness itself; each red → green in ≤3 tries, each Kani run under 60 s.
-4. `open_pull_request` tool using the user's own `gh` login, with explicit confirmation.
-5. Then: skill file (`SKILL.md`) with the loop and honesty rules; red/green widget.

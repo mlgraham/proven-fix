@@ -20,8 +20,8 @@ not establish that the full application is secure.
 
 Take a security finding from [OpenAI Code Review](https://learn.chatgpt.com/docs/code-review) or
 Codex `/review` and copy its observation and expected behavior into the Proven Fix conversation.
-The integration does not automatically fetch Code Review findings. Refresh the private ChatGPT
-plugin after server changes so its `run_demo` schema lists `heartbeat`, `read_record` and
+The integration does not automatically fetch Code Review findings. If you use a ChatGPT
+plugin, refresh it after server changes so its `run_demo` schema lists `heartbeat`, `read_record` and
 `frame_length`.
 
 For a separate correctness check on trusted code, paste the comment and the relevant Rust

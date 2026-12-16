@@ -3,6 +3,7 @@ name = "proven-fix"
 version = "0.1.0"
 description = "Reproduce a bug as a concrete failing input, then prove the patch removes it (Kani), as an MCP server."
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = ["mcp>=2.3,<3"]
 
 [project.optional-dependencies]
