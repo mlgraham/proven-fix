@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proven Fix demo</title>
+<meta name="description" content="A 51-second demo of Proven Fix: three Rust vulnerabilities, red before each patch and green after, checked by Kani.">
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#1d4ed8; }
+  body { margin:0; font:16px/1.6 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--ink); background:#fff; }
+  main { max-width:960px; margin:0 auto; padding:48px 24px 64px; }
+  .brand { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size:36px; line-height:1.15; margin:10px 0 12px; letter-spacing:-.02em; }
+  p { color:var(--muted); max-width:720px; }
+  video { width:100%; border-radius:12px; background:#0f172a; margin:12px 0 8px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><a href="/">Proven Fix</a></div>
+  <h1>Demo, 51 seconds</h1>
+  <p>Three Rust vulnerabilities, each reproduced by Kani with a concrete failing input, then checked again after the patch with the same harness.</p>
+  <video controls playsinline preload="metadata">
+    <source src="proven-fix-demo.mp4" type="video/mp4">
+    <track kind="captions" src="proven-fix-demo.vtt" srclang="en" label="English" default>
+  </video>
+  <p>Source and the bundled demo cases are on <a href="https://github.com/mlgraham/proven-fix">GitHub</a>.</p>
+</main>
+</body>
+</html>
