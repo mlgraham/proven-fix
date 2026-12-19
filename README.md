@@ -10,6 +10,9 @@ finding ──▶ reproduce_finding ──▶ red: counterexample (e.g. off = us
 patch   ──▶ verify_patch      ──▶ green: verified, within the harness's bounds
 ```
 
+A 51-second demo video, with captions, is in [docs/proven-fix-demo.mp4](docs/proven-fix-demo.mp4)
+([captions](docs/proven-fix-demo.srt)). It runs the three demo cases below, red before each patch and green after.
+
 ## Quick start
 
 ```bash

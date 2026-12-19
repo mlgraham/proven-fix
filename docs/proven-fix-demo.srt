@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:05,461
+Here's Proven Fix proving a security patch. Red before the fix, green after, same harness.
+
+2
+00:00:05,461 --> 00:00:11,304
+The prompt is a code review finding: this heartbeat handler trusts the client's length field.
+
+3
+00:00:11,304 --> 00:00:16,376
+Proven Fix checks it with the Kani model checker, locally, over MCP.
+
+4
+00:00:16,376 --> 00:00:18,005
+Kani finds the exact input.
+
+5
+00:00:18,005 --> 00:00:22,527
+Claim sixteen bytes, send zero, and the unsafe copy reads past the request.
+
+6
+00:00:22,527 --> 00:00:26,885
+The patch drops lying lengths, and the same harness passes.
+
+7
+00:00:26,885 --> 00:00:30,501
+Next, an offset plus length that wraps past a bounds check.
+
+8
+00:00:30,501 --> 00:00:34,918
+Checked addition closes it, for every sixty-four-bit input.
+
+9
+00:00:34,918 --> 00:00:39,705
+And a zero-length frame that crashes a parser. Checked subtraction fixes it.
+
+10
+00:00:39,705 --> 00:00:45,760
+Open the result: the failing input, the patch, and a harness reviewers can rerun, with its bounds stated.
+
+11
+00:00:45,760 --> 00:00:49,385
+Each check takes under a second, on your machine.
+
+12
+00:00:49,385 --> 00:00:51,387
+Proven Fix, from CodeRocket.
